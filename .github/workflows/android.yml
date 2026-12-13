@@ -1,1 +1,50 @@
 
+
+name: Build Chess Puzzle APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ChessPuzzleTrainer-Android-Source.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Android project
+        run: |
+          mkdir source
+          unzip ChessPuzzleTrainer-Android-Source.zip -d source
+          find source -name gradlew -type f
+
+      - name: Build APK
+        run: |
+          GRADLE_FILE=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChessPuzzleTrainer-APK
+          path: source/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
